@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MCBE 4D Wardrobe Studio v1.3.0</title>
+<title>MCBE 4D Wardrobe Studio v1.5.0</title>
 <style>
   * { box-sizing: border-box; font-family: sans-serif; }
   body { background: #1e1e24; color: #fff; margin: 0; padding: 14px; }
@@ -34,18 +34,31 @@
     <select id="projList" style="padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;font-size:0.8rem;"><option value="">-- 保存済 (0) --</option></select>
     <button type="button" onclick="loadProj()" style="background:#0ea5e9;color:#fff;border:none;padding:6px 10px;border-radius:4px;font-weight:bold;font-size:0.8rem;cursor:pointer;">読込</button>
     <button type="button" onclick="delProj()" style="background:#ef4444;color:#fff;border:none;padding:6px 10px;border-radius:4px;font-weight:bold;font-size:0.8rem;cursor:pointer;">削除</button>
+    <button type="button" onclick="exportJsonFile()" style="background:#10b981;color:#111;border:none;padding:6px 10px;border-radius:4px;font-weight:bold;font-size:0.8rem;cursor:pointer;">JSON書出</button>
+    <label style="background:#f59e0b;color:#111;padding:6px 10px;border-radius:4px;font-weight:bold;font-size:0.8rem;cursor:pointer;">JSON読込<input type="file" accept=".json,application/json" onchange="importJsonFile(this)" style="display:none;"></label>
     <button type="button" onclick="resetProj()" style="background:#64748b;color:#fff;border:none;padding:6px 10px;border-radius:4px;font-weight:bold;font-size:0.8rem;margin-left:auto;cursor:pointer;">全リセット</button>
   </div>
-  <h2>MCBE 4D Wardrobe Studio <span style="font-size:0.78rem;background:#142e20;color:#4ade80;padding:2px 8px;border-radius:4px;border:1px solid #4ade8055;">v1.3.0</span></h2>
+  <h2>MCBE 4D Wardrobe Studio <span style="font-size:0.78rem;background:#142e20;color:#4ade80;padding:2px 8px;border-radius:4px;border:1px solid #4ade8055;">v1.5.0</span></h2>
   <div style="background:#1e1e26;padding:10px;border-radius:6px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
-    <div style="flex:1;min-width:160px;">
+    <div style="flex:1;min-width:150px;">
       <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">パック名（RP / BP 共通）</div>
-      <input type="text" id="packName" value="My 4D Wardrobe" style="width:100%;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
+      <input type="text" id="packName" value="My 4D Wardrobe" oninput="autoSave()" style="width:100%;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
     </div>
-    <div style="flex:1;min-width:160px;">
+    <div style="flex:1;min-width:150px;">
       <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">パック説明文（任意）</div>
-      <input type="text" id="packDesc" value="4D着せ替えアドオン" style="width:100%;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
+      <input type="text" id="packDesc" value="4D着せ替えアドオン" oninput="autoSave()" style="width:100%;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
     </div>
+        <div style="flex:1;min-width:150px;">
+      <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">パックアイコン (.png / 任意) <button type="button" onclick="clearIcon('pack')" style="background:#ef4444;color:#fff;border:none;padding:1px 5px;border-radius:3px;font-size:0.7rem;cursor:pointer;">なし</button></div>
+      <input type="file" id="packIconInp" accept=".png,image/png" onchange="loadIcon('pack', this)" style="width:100%;font-size:0.76rem;color:#ccc;">
+      <span id="packIconName" class="ok"></span>
+    </div>
+  <div style="flex:1;min-width:150px;">
+    <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">メニューアイテムアイコン (.png) <button type="button" onclick="clearIcon('item')" style="background:#ef4444;color:#fff;border:none;padding:1px 5px;border-radius:3px;font-size:0.7rem;cursor:pointer;">なし</button></div>
+    <input type="file" id="itemIconInp" accept=".png,image/png" onchange="loadIcon('item', this)" style="width:100%;font-size:0.76rem;color:#ccc;">
+    <div style="margin-top:4px;font-size:0.74rem;color:#aaa;">または公式パス: <input type="text" id="itemIconPath" placeholder="textures/items/nether_star" oninput="setItemIconPath(this.value)" style="width:145px;padding:3px 5px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;font-size:0.74rem;"></div>
+    <span id="itemIconName" class="ok"></span>
+  </div>
   </div>
   <div style="background:#1e1e26;padding:10px;border-radius:6px;margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
     <input type="text" id="newCatLabel" placeholder="新部位名 (例: 肩アクセ)" style="flex:1;min-width:130px;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
@@ -190,7 +203,11 @@ function initTabs() {
 
 function addSlot(key) {
   var cat = getCat(key);
-  state[key].push({ name: cat.label + " " + (state[key].length + 1), skinType: "4d", geoName: "", geoText: "", pngName: "", pngB64: "" });
+  state[key].push({
+    name: cat.label + " " + (state[key].length + 1),
+    skinType: "4d", geoName: "", geoText: "", pngName: "", pngB64: "",
+    uiName: "", uiB64: "", uiPath: "", tagMode: "none", tagName: ""
+  });
   renderSlots(key);
   autoSave();
 }
@@ -201,10 +218,28 @@ function delSlot(key, idx) {
   autoSave();
 }
 
+function moveSlot(key, idx, dir) {
+  var target = idx + dir;
+  if (target < 0 || target >= state[key].length) return;
+  var tmp = state[key][idx];
+  state[key][idx] = state[key][target];
+  state[key][target] = tmp;
+  renderSlots(key);
+  autoSave();
+}
+
 function setSkinType(idx, val) {
   if (state["skin"][idx]) {
     state["skin"][idx].skinType = val;
     renderSlots("skin");
+    autoSave();
+  }
+}
+
+function setSlotTag(key, idx, field, val) {
+  if (state[key][idx]) {
+    state[key][idx][field] = (field === "tagName") ? (val || "").trim() : val;
+    if (field === "tagMode") renderSlots(key);
     autoSave();
   }
 }
@@ -223,6 +258,35 @@ function loadPng(key, idx, input) {
   var r = new FileReader();
   r.onload = function(e) { state[key][idx].pngName = file.name; state[key][idx].pngB64 = e.target.result.split(",").pop(); renderSlots(key); autoSave(); };
   r.readAsDataURL(file);
+}
+
+function loadUiPng(key, idx, input) {
+  var file = input.files.item(0);
+  if (!file) return;
+  var r = new FileReader();
+  r.onload = function(e) { state[key][idx].uiName = file.name; state[key][idx].uiB64 = e.target.result.split(",").pop(); renderSlots(key); autoSave(); };
+  r.readAsDataURL(file);
+}
+
+function setUiPath(key, idx, val) {
+  if (state[key][idx]) {
+    state[key][idx].uiPath = (val || "").trim();
+    if (state[key][idx].uiPath) {
+      state[key][idx].uiName = "";
+      state[key][idx].uiB64 = "";
+    }
+    autoSave();
+  }
+}
+
+function clearUiPng(key, idx) {
+  if (state[key][idx]) {
+    state[key][idx].uiName = "";
+    state[key][idx].uiB64 = "";
+    state[key][idx].uiPath = "";
+    renderSlots(key);
+    autoSave();
+  }
 }
 
 function renderSlots(key) {
@@ -248,21 +312,97 @@ function renderSlots(key) {
       ? "<div class='fbox'>モデル(.geo.json): <input type='file' accept='.json,application/json' onchange='loadGeo(\"" + key + "\"," + i + ",this)'>" + (s.geoName ? "<span class='ok'>" + s.geoName + "</span>" : "") + "</div>"
       : "";
     var pngLbl = (key === "cape") ? "マント/エリトラ(64x32 .png)" : "画像(.png)";
+    var hasUi = s.uiName || s.uiPath;
+    var uiClearBtn = hasUi ? " <button type='button' onclick='clearUiPng(\"" + key + "\"," + i + ")' style='background:#ef4444;color:#fff;border:none;padding:1px 5px;border-radius:3px;font-size:0.68rem;cursor:pointer;'>なし</button>" : "";
+    var uiBox =
+      "<div class='fbox'>ボタン画像(任意): <input type='file' accept='.png,image/png' onchange='loadUiPng(\"" + key + "\"," + i + ",this)'>" +
+      "<div style='margin-top:4px;'>または公式パス: <input type='text' value='" + (s.uiPath || "") + "' placeholder='textures/items/apple' oninput='setUiPath(\"" + key + "\"," + i + ",this.value)' style='width:145px;padding:3px 5px;font-size:0.74rem;'>" + uiClearBtn + "</div>" +
+      (s.uiName ? "<span class='ok'>" + s.uiName + "</span>" : "") + "</div>";
+
+    var tMode = s.tagMode || "none";
+    var tagInput = (tMode !== "none")
+      ? " <input type='text' value='" + (s.tagName || "") + "' placeholder='タグ名 (例: vip)' oninput='setSlotTag(\"" + key + "\"," + i + ",\"tagName\",this.value)' style='width:115px;padding:3px 5px;font-size:0.74rem;'>"
+      : "";
+    var tagBox =
+      "<div class='fbox'>表示条件: " +
+      "<select onchange='setSlotTag(\"" + key + "\"," + i + ",\"tagMode\",this.value)' style='padding:3px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;font-size:0.74rem;'>" +
+        "<option value='none'" + (tMode === "none" ? " selected" : "") + ">常に表示</option>" +
+        "<option value='has'" + (tMode === "has" ? " selected" : "") + ">指定タグがある時のみ表示</option>" +
+        "<option value='not'" + (tMode === "not" ? " selected" : "") + ">指定タグがある時は非表示</option>" +
+      "</select>" + tagInput + "</div>";
+
+    var sortBtns =
+      "<button type='button' onclick='moveSlot(\"" + key + "\"," + i + ",-1)' style='background:#475569;color:#fff;border:none;padding:4px 7px;border-radius:4px;cursor:pointer;'>↑</button>" +
+      "<button type='button' onclick='moveSlot(\"" + key + "\"," + i + ",1)' style='background:#475569;color:#fff;border:none;padding:4px 7px;border-radius:4px;cursor:pointer;'>↓</button>";
+
     div.innerHTML =
       "<strong>#" + (i + 1) + "</strong>" +
+      sortBtns +
       typeBox +
       "<input type='text' value='" + s.name + "' oninput='state[\"" + key + "\"][" + i + "].name=this.value;autoSave();'>" +
       geoBox +
       "<div class='fbox'>" + pngLbl + ": <input type='file' accept='.png,image/png' onchange='loadPng(\"" + key + "\"," + i + ",this)'>" + (s.pngName ? "<span class='ok'>" + s.pngName + "</span>" : "") + "</div>" +
+      uiBox +
+      tagBox +
       "<button type='button' class='btn-del' onclick='delSlot(\"" + key + "\"," + i + ")'>削除</button>";
     wrap.appendChild(div);
   }
   document.getElementById("tab-" + key).textContent = cat.label + " (" + state[key].length + ")";
 }
+var packIcon = null;
+var itemIcon = null;
+
+function loadIcon(kind, input) {
+  var file = input.files.item(0);
+  if (!file) return;
+  var r = new FileReader();
+  r.onload = function(e) {
+    var obj = { name: file.name, b64: e.target.result.split(",").pop() };
+    if (kind === "pack") {
+      packIcon = obj;
+      document.getElementById("packIconName").textContent = file.name;
+    } else {
+      itemIcon = obj;
+      document.getElementById("itemIconName").textContent = file.name;
+      var ipEl = document.getElementById("itemIconPath");
+      if (ipEl) ipEl.value = "";
+    }
+    autoSave();
+  };
+  r.readAsDataURL(file);
+}
 
 var AUTO_KEY = "mcbe_4d_auto_v2";
 var LIST_KEY = "mcbe_4d_list_v2";
 var saveTimer = null;
+
+function clearIcon(kind) {
+  if (kind === "pack") {
+    packIcon = null;
+    document.getElementById("packIconName").textContent = "";
+    var el1 = document.getElementById("packIconInp");
+    if (el1) el1.value = "";
+  } else {
+    itemIcon = null;
+    document.getElementById("itemIconName").textContent = "";
+    var el2 = document.getElementById("itemIconInp");
+    if (el2) el2.value = "";
+    var el3 = document.getElementById("itemIconPath");
+    if (el3) el3.value = "";
+  }
+  autoSave();
+}
+
+function setItemIconPath(val) {
+  var v = (val || "").trim();
+  if (v) {
+    itemIcon = null;
+    document.getElementById("itemIconName").textContent = "";
+    var el2 = document.getElementById("itemIconInp");
+    if (el2) el2.value = "";
+  }
+  autoSave();
+}
 
 function makeSnap(id, title) {
   var pn = document.getElementById("packName");
@@ -274,6 +414,9 @@ function makeSnap(id, title) {
     packName: pn ? pn.value : "My 4D Wardrobe",
     packDesc: pd ? pd.value : "4D着せ替えアドオン",
     syncElytra: se ? se.checked : true,
+    packIcon: packIcon,
+    itemIcon: itemIcon,
+    itemIconPath: document.getElementById("itemIconPath") ? document.getElementById("itemIconPath").value : "",
     cats: JSON.parse(JSON.stringify(CATS)),
     state: JSON.parse(JSON.stringify(state))
   };
@@ -336,6 +479,12 @@ function applySnap(d) {
   var pd = document.getElementById("packDesc");
   if (pn) pn.value = d.packName || "My 4D Wardrobe";
   if (pd) pd.value = d.packDesc || "4D着せ替えアドオン";
+  packIcon = d.packIcon || null;
+  itemIcon = d.itemIcon || null;
+  document.getElementById("packIconName").textContent = packIcon ? packIcon.name : "";
+  document.getElementById("itemIconName").textContent = itemIcon ? itemIcon.name : "";
+  var ipEl = document.getElementById("itemIconPath");
+  if (ipEl) ipEl.value = d.itemIconPath || "";
   if (Array.isArray(d.cats) && d.cats.length > 0) CATS = d.cats;
   state = {};
   for (var i = 0; i !== CATS.length; i++) {
@@ -378,6 +527,43 @@ function resetProj() {
   if (!confirm("現在編集中のスロットと追加部位をすべてリセットしますか？")) return;
   try { localStorage.removeItem(AUTO_KEY); } catch (e) {}
   location.reload();
+}
+function exportJsonFile() {
+  try {
+    var pName = (document.getElementById("packName").value || "wardrobe_project").trim();
+    var safeName = pName.replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, "_") || "wardrobe_project";
+    var jsonStr = JSON.stringify(makeSnap("export_" + Date.now(), pName), null, 2);
+    var blob = new Blob([jsonStr], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = safeName + ".json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+    document.getElementById("status").textContent = "プロジェクトJSON（" + safeName + ".json）を書き出しました！";
+  } catch (e) {
+    alert("JSON書き出しエラー: " + e.message);
+  }
+}
+
+function importJsonFile(input) {
+  var file = input.files.item(0);
+  if (!file) return;
+  var r = new FileReader();
+  r.onload = function(e) {
+    try {
+      var parsed = JSON.parse(e.target.result);
+      if (!parsed || !parsed.state) { alert("有効なプロジェクトJSONではありません。"); return; }
+      applySnap(parsed);
+      autoSave();
+      document.getElementById("status").textContent = "「" + file.name + "」を読み込みました！";
+    } catch (err) {
+      alert("JSON読み込みエラー: " + err.message);
+    }
+    input.value = "";
+  };
+  r.readAsText(file);
 }
 
 function initStorage() {
@@ -464,12 +650,17 @@ function dlFullAddon() {
       )
     }, null, 2));
 
-    addPng(rp + "pack_icon.png", dummy);
-    addPng(bp + "pack_icon.png", dummy);
-    addPng(rp + "textures/items/wardrobe_icon.png", dummy);
+    var pIconB64 = (packIcon && packIcon.b64) ? packIcon.b64 : dummy;
+    var iIconB64 = (itemIcon && itemIcon.b64) ? itemIcon.b64 : pIconB64;
+    var customItemTexPath = document.getElementById("itemIconPath") ? document.getElementById("itemIconPath").value.trim() : "";
+    addPng(rp + "pack_icon.png", pIconB64);
+    addPng(bp + "pack_icon.png", pIconB64);
+    if (!customItemTexPath) {
+      addPng(rp + "textures/items/wardrobe_icon.png", iIconB64);
+    }
     addTxt(rp + "textures/item_texture.json", JSON.stringify({
       resource_pack_name: "4d_wardrobe_rp", texture_name: "atlas.items",
-      texture_data: { wardrobe_icon: { textures: "textures/items/wardrobe_icon" } }
+      texture_data: { wardrobe_icon: { textures: customItemTexPath || "textures/items/wardrobe_icon" } }
     }, null, 2));
 
     var textures = { default: "textures/entity/steve", cape: "textures/entity/cape_invisible" };
@@ -490,10 +681,10 @@ function dlFullAddon() {
       var list = state[cat.key];
       if (list.length === 0) continue;
 
-      props[cat.prop] = { type: "int", default: 0, range: new Array(0, list.length), client_sync: true };
-      var names = new Array("0: " + cat.zero);
+    props[cat.prop] = { type: "int", default: 0, range: new Array(0, list.length), client_sync: true };
+    var names = new Array({ id: 0, text: "0: " + cat.zero, icon: null, tagMode: "none", tagName: "" });
 
-      if (cat.key === "cape") {
+    if (cat.key === "cape") {
         geometry["custom_cape"] = "geometry.custom_cape";
         addTxt(rp + "models/entity/custom_cape.geo.json", JSON.stringify({
           format_version: "1.12.0",
@@ -532,9 +723,16 @@ function dlFullAddon() {
           var num = i + 1, k = "cape_" + num;
           textures[k] = "textures/skins/" + k;
           cTex.push("Texture." + k);
-          names.push(num + ": " + list[i].name);
-          addPng(rp + "textures/skins/" + k + ".png", list[i].pngB64 || dummy);
+          var uiPath = null;
+          if (list[i].uiB64) {
+            uiPath = "textures/ui/btn_" + k;
+            addPng(rp + uiPath + ".png", list[i].uiB64);
+        } else if (list[i].uiPath) {
+          uiPath = list[i].uiPath;
         }
+        names.push({ id: num, text: num + ": " + list[i].name, icon: uiPath, tagMode: list[i].tagMode || "none", tagName: list[i].tagName || "" });
+        addPng(rp + "textures/skins/" + k + ".png", list[i].pngB64 || dummy);
+      }
         rcs.push({ "controller.render.4d_cape": "!variable.is_first_person && !query.is_spectator && query.armor_texture_slot(1) != 5 && query.property('custom:cape_id') > 0" });
         addTxt(rp + "render_controllers/4d_cape.render_controllers.json", makeRc("controller.render.4d_cape", "custom:cape_id", null, cTex, "Material.default"));
 
@@ -583,8 +781,15 @@ function dlFullAddon() {
         var sType = list[si].skinType || "4d";
         textures[sKey] = "textures/skins/" + sKey;
         tArr.push("Texture." + sKey);
-        names.push(sNum + ": " + list[si].name);
-        addPng(rp + "textures/skins/" + sKey + ".png", list[si].pngB64 || dummy);
+        var sUiPath = null;
+        if (list[si].uiB64) {
+          sUiPath = "textures/ui/btn_" + sKey;
+          addPng(rp + sUiPath + ".png", list[si].uiB64);
+      } else if (list[si].uiPath) {
+        sUiPath = list[si].uiPath;
+      }
+      names.push({ id: sNum, text: sNum + ": " + list[si].name, icon: sUiPath, tagMode: list[si].tagMode || "none", tagName: list[si].tagName || "" });
+      addPng(rp + "textures/skins/" + sKey + ".png", list[si].pngB64 || dummy);
 
         if (cat.key === "skin" && (sType === "normal" || sType === "slim")) {
           geometry["default_slim"] = "geometry.humanoid.customSlim";
@@ -757,7 +962,8 @@ function dlFullAddon() {
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
-    a.download = "4d_wardrobe.mcaddon";
+  var safeFileName = pName.replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, "_") || "4d_wardrobe";
+  a.download = safeFileName + ".mcaddon";
     document.body.appendChild(a);
     a.click();
     setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
@@ -783,7 +989,13 @@ function openMain(player) {
   const form = new ActionFormData().title("4D着せ替えメニュー").body("部位を選んでください");
   for (const c of CATS) {
     const cur = player.getProperty(c.prop) || 0;
-    form.button(c.label + " §8(" + (c.items[cur] || "なし") + ")");
+    const curObj = c.items[cur] || { text: "なし", icon: null };
+    const label = c.label + " §8(" + curObj.text + ")";
+    if (curObj.icon) {
+      form.button(label, curObj.icon);
+    } else {
+      form.button(label);
+    }
   }
   form.show(player).then((res) => {
     if (res.canceled) return;
@@ -791,14 +1003,31 @@ function openMain(player) {
   });
 }
 
+function canSeeItem(player, it) {
+  if (!it.tagMode || it.tagMode === "none" || !it.tagName) return true;
+  const has = player.hasTag(it.tagName);
+  if (it.tagMode === "has") return has;
+  if (it.tagMode === "not") return !has;
+  return true;
+}
+
 function openSub(player, cat) {
   const form = new ActionFormData().title(cat.label);
-  for (const name of cat.items) form.button(name);
+  const visibleItems = cat.items.filter(it => canSeeItem(player, it));
+  for (const it of visibleItems) {
+    if (it.icon) {
+      form.button(it.text, it.icon);
+    } else {
+      form.button(it.text);
+    }
+  }
   form.show(player).then((res) => {
     if (res.canceled) return;
-    player.setProperty(cat.prop, res.selection);
-    player.runCommand("scoreboard players set @s " + cat.score + " " + res.selection);
-    player.sendMessage("§a" + cat.label + " を [ " + cat.items[res.selection] + " ] に変更しました！");
+    const chosen = visibleItems[res.selection];
+    if (!chosen) return;
+    player.setProperty(cat.prop, chosen.id);
+    player.runCommand("scoreboard players set @s " + cat.score + " " + chosen.id);
+    player.sendMessage("§a" + cat.label + " を [ " + chosen.text + " ] に変更しました！");
   });
 }
 
@@ -816,6 +1045,7 @@ system.runInterval(() => {
     }
   }
 }, 5);
+
 </script>
 </body>
 </html>
