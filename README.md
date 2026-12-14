@@ -5,7 +5,7 @@ Minecraft Bedrock Edition（マイクラ統合版）向けの **4Dスキン・�
 外部サーバーへのアップロードは一切行わず、すべてブラウザ内（クライアントサイド）でZIP生成・保存処理が完結します。
 
 🌐 **Webツールを開く（GitHub Pages）**
-`https://<あなたのGitHubユーザー名>.github.io/<リポジトリ名>/`
+https://teen-386.github.io/wardrobe-studio/
 
 ---
 
