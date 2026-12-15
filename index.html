@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MCBE 4D Wardrobe Studio v1.5.1</title>
+<title>MCBE 4D Wardrobe Studio v1.6.0</title>
 <style>
   * { box-sizing: border-box; font-family: sans-serif; }
   body { background: #1e1e24; color: #fff; margin: 0; padding: 14px; }
@@ -38,7 +38,7 @@
     <label style="background:#f59e0b;color:#111;padding:6px 10px;border-radius:4px;font-weight:bold;font-size:0.8rem;cursor:pointer;">JSON読込<input type="file" accept=".json,application/json" onchange="importJsonFile(this)" style="display:none;"></label>
     <button type="button" onclick="resetProj()" style="background:#64748b;color:#fff;border:none;padding:6px 10px;border-radius:4px;font-weight:bold;font-size:0.8rem;margin-left:auto;cursor:pointer;">全リセット</button>
   </div>
-  <h2>MCBE 4D Wardrobe Studio <span style="font-size:0.78rem;background:#142e20;color:#4ade80;padding:2px 8px;border-radius:4px;border:1px solid #4ade8055;">v1.5.1</span></h2>
+  <h2>MCBE 4D Wardrobe Studio <span style="font-size:0.78rem;background:#142e20;color:#4ade80;padding:2px 8px;border-radius:4px;border:1px solid #4ade8055;">v1.6.0</span></h2>
   <div style="background:#1e1e26;padding:10px;border-radius:6px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
     <div style="flex:1;min-width:150px;">
       <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">パック名（RP / BP 共通）</div>
@@ -47,6 +47,14 @@
     <div style="flex:1;min-width:150px;">
       <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">パック説明文（任意）</div>
       <input type="text" id="packDesc" value="4D着せ替えアドオン" oninput="autoSave()" style="width:100%;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
+    </div>
+    <div style="flex:1;min-width:150px;">
+      <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">メニュータイトル（Form見出し）</div>
+      <input type="text" id="menuTitle" value="4D着せ替えメニュー" oninput="autoSave()" style="width:100%;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
+    </div>
+    <div style="flex:1;min-width:150px;">
+      <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">メニューアイテム表示名</div>
+      <input type="text" id="itemDisplayName" value="§b着せ替えメニュー" oninput="autoSave()" style="width:100%;padding:6px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;">
     </div>
         <div style="flex:1;min-width:150px;">
       <div style="font-size:0.78rem;color:#aaa;margin-bottom:4px;">パックアイコン (.png / 任意) <button type="button" onclick="clearIcon('pack')" style="background:#ef4444;color:#fff;border:none;padding:1px 5px;border-radius:3px;font-size:0.7rem;cursor:pointer;">なし</button></div>
@@ -172,6 +180,16 @@ function addCustomPart() {
   initTabs();
   for (var i = 0; i !== CATS.length; i++) renderSlots(CATS[i].key);
 }
+function renameCat(key, val) {
+  var cat = getCat(key);
+  if (!cat) return;
+  cat.label = (val || "").trim() || key;
+  var tabEl = document.getElementById("tab-" + key);
+  if (tabEl) tabEl.textContent = cat.label + " (" + state[key].length + ")";
+  var addBtn = document.querySelector("#panel-" + key + " .btn-add");
+  if (addBtn) addBtn.textContent = "＋ " + cat.label + " を追加";
+  autoSave();
+}
 
 function initTabs() {
   var tWrap = document.getElementById("tabs");
@@ -194,8 +212,14 @@ function initTabs() {
       var p = document.createElement("div");
       p.id = "panel-" + cat.key;
       p.className = "panel" + (idx === 0 ? " active" : "");
+      var renameBox =
+        "<div style='background:#1e1e26;border:1px solid #3f3f4e;padding:8px 10px;border-radius:6px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;'>" +
+          "<span style='font-size:0.78rem;color:#aaa;'>部位の表示名:</span>" +
+          "<input type='text' value='" + cat.label + "' oninput='renameCat(\"" + cat.key + "\", this.value)' style='padding:5px 8px;border-radius:4px;border:1px solid #444;background:#14141a;color:#fff;width:150px;'>" +
+          "<span style='font-size:0.72rem;color:#888;'>(スコアID: " + cat.score + ")</span>" +
+        "</div>";
       var opt = (cat.key === "cape") ? "<div class='opt-box'><label><input type='checkbox' id='syncElytra' checked> エリトラ（Elytra）の見た目もマントに合わせて変更する</label></div>" : "";
-      p.innerHTML = opt + "<div id='list-" + cat.key + "'></div><button type='button' class='btn-add' onclick='addSlot(\"" + cat.key + "\")'>＋ " + cat.label + " を追加</button>";
+      p.innerHTML = renameBox + opt + "<div id='list-" + cat.key + "'></div><button type='button' class='btn-add' onclick='addSlot(\"" + cat.key + "\")'>＋ " + cat.label + " を追加</button>";
       pWrap.appendChild(p);
     })(CATS[i], i);
   }
@@ -206,7 +230,9 @@ function addSlot(key) {
   state[key].push({
     name: cat.label + " " + (state[key].length + 1),
     skinType: "4d", geoName: "", geoText: "", pngName: "", pngB64: "",
-    uiName: "", uiB64: "", uiPath: "", tagMode: "none", tagName: ""
+    uiName: "", uiB64: "", uiPath: "", tagMode: "none", tagName: "",
+    uvScroll: false, uvSpeedU: "0.0", uvSpeedV: "0.2",
+    animName: "", animText: ""
   });
   renderSlots(key);
   autoSave();
@@ -244,6 +270,14 @@ function setSlotTag(key, idx, field, val) {
   }
 }
 
+function setSlotUv(key, idx, field, val) {
+  if (state[key][idx]) {
+    state[key][idx][field] = val;
+    if (field === "uvScroll") renderSlots(key);
+    autoSave();
+  }
+}
+
 function loadGeo(key, idx, input) {
   var file = input.files.item(0);
   if (!file) return;
@@ -258,6 +292,23 @@ function loadPng(key, idx, input) {
   var r = new FileReader();
   r.onload = function(e) { state[key][idx].pngName = file.name; state[key][idx].pngB64 = e.target.result.split(",").pop(); renderSlots(key); autoSave(); };
   r.readAsDataURL(file);
+}
+
+function loadAnim(key, idx, input) {
+  var file = input.files.item(0);
+  if (!file) return;
+  var r = new FileReader();
+  r.onload = function(e) { state[key][idx].animName = file.name; state[key][idx].animText = e.target.result; renderSlots(key); autoSave(); };
+  r.readAsText(file);
+}
+
+function clearAnim(key, idx) {
+  if (state[key][idx]) {
+    state[key][idx].animName = "";
+    state[key][idx].animText = "";
+    renderSlots(key);
+    autoSave();
+  }
 }
 
 function loadUiPng(key, idx, input) {
@@ -312,6 +363,19 @@ function renderSlots(key) {
       ? "<div class='fbox'>モデル(.geo.json): <input type='file' accept='.json,application/json' onchange='loadGeo(\"" + key + "\"," + i + ",this)'>" + (s.geoName ? "<span class='ok'>" + s.geoName + "</span>" : "") + "</div>"
       : "";
     var pngLbl = (key === "cape") ? "マント/エリトラ(64x32 .png)" : "画像(.png)";
+
+    var animClearBtn = s.animName ? " <button type='button' onclick='clearAnim(\"" + key + "\"," + i + ")' style='background:#ef4444;color:#fff;border:none;padding:1px 5px;border-radius:3px;font-size:0.68rem;cursor:pointer;'>なし</button>" : "";
+    var animBox =
+      "<div class='fbox'>アニメ(.animation.json / 任意): <input type='file' accept='.json,application/json' onchange='loadAnim(\"" + key + "\"," + i + ",this)'>" +
+      (s.animName ? "<span class='ok'>" + s.animName + animClearBtn + "</span>" : "") + "</div>";
+
+    var uvOn = s.uvScroll ? true : false;
+    var uvInputs = uvOn
+      ? "<div style='margin-top:4px;'>横(U): <input type='text' value='" + (s.uvSpeedU || "0.0") + "' oninput='setSlotUv(\"" + key + "\"," + i + ",\"uvSpeedU\",this.value)' style='width:48px;padding:2px 4px;font-size:0.74rem;'> 縦(V): <input type='text' value='" + (s.uvSpeedV || "0.2") + "' oninput='setSlotUv(\"" + key + "\"," + i + ",\"uvSpeedV\",this.value)' style='width:48px;padding:2px 4px;font-size:0.74rem;'></div>"
+      : "";
+    var uvBox =
+      "<div class='fbox'><label style='cursor:pointer;'><input type='checkbox' " + (uvOn ? "checked " : "") + "onchange='setSlotUv(\"" + key + "\"," + i + ",\"uvScroll\",this.checked)'> UVスクロール</label>" + uvInputs + "</div>";
+
     var hasUi = s.uiName || s.uiPath;
     var uiClearBtn = hasUi ? " <button type='button' onclick='clearUiPng(\"" + key + "\"," + i + ")' style='background:#ef4444;color:#fff;border:none;padding:1px 5px;border-radius:3px;font-size:0.68rem;cursor:pointer;'>なし</button>" : "";
     var uiBox =
@@ -342,6 +406,8 @@ function renderSlots(key) {
       "<input type='text' value='" + s.name + "' oninput='state[\"" + key + "\"][" + i + "].name=this.value;autoSave();'>" +
       geoBox +
       "<div class='fbox'>" + pngLbl + ": <input type='file' accept='.png,image/png' onchange='loadPng(\"" + key + "\"," + i + ",this)'>" + (s.pngName ? "<span class='ok'>" + s.pngName + "</span>" : "") + "</div>" +
+      animBox +
+      uvBox +
       uiBox +
       tagBox +
       "<button type='button' class='btn-del' onclick='delSlot(\"" + key + "\"," + i + ")'>削除</button>";
@@ -349,6 +415,7 @@ function renderSlots(key) {
   }
   document.getElementById("tab-" + key).textContent = cat.label + " (" + state[key].length + ")";
 }
+
 var packIcon = null;
 var itemIcon = null;
 
@@ -407,12 +474,16 @@ function setItemIconPath(val) {
 function makeSnap(id, title) {
   var pn = document.getElementById("packName");
   var pd = document.getElementById("packDesc");
+  var mt = document.getElementById("menuTitle");
+  var idn = document.getElementById("itemDisplayName");
   var se = document.getElementById("syncElytra");
   return {
     id: id,
     title: title,
     packName: pn ? pn.value : "My 4D Wardrobe",
     packDesc: pd ? pd.value : "4D着せ替えアドオン",
+    menuTitle: mt ? mt.value : "4D着せ替えメニュー",
+    itemDisplayName: idn ? idn.value : "§b着せ替えメニュー",
     syncElytra: se ? se.checked : true,
     packIcon: packIcon,
     itemIcon: itemIcon,
@@ -477,6 +548,10 @@ function applySnap(d) {
   if (!d) return;
   var pn = document.getElementById("packName");
   var pd = document.getElementById("packDesc");
+  var mt = document.getElementById("menuTitle");
+  if (mt) mt.value = d.menuTitle || "4D着せ替えメニュー"; 
+  var idn = document.getElementById("itemDisplayName");
+  if (idn) idn.value = d.itemDisplayName || "§b着せ替えメニュー";
   if (pn) pn.value = d.packName || "My 4D Wardrobe";
   if (pd) pd.value = d.packDesc || "4D着せ替えアドオン";
   packIcon = d.packIcon || null;
@@ -585,7 +660,7 @@ function makeDummyGeo(id) {
   }, null, 2);
 }
 
-function makeRc(ctrl, prop, geoArr, texArr, mat) {
+function makeRc(ctrl, prop, geoArr, texArr, mat, uvInfo) {
   var def = {};
   var body = {
     arrays: { textures: { "Array.texs": texArr } },
@@ -597,6 +672,19 @@ function makeRc(ctrl, prop, geoArr, texArr, mat) {
     body.geometry = "Array.geos[query.property('" + prop + "')]";
   } else {
     body.geometry = "Geometry.custom_cape";
+  }
+  if (uvInfo && uvInfo.hasUv) {
+    body.arrays.uvs = {
+      "Array.uv_u": uvInfo.uArr,
+      "Array.uv_v": uvInfo.vArr
+    };
+    body.uv_anim = {
+      offset: new Array(
+        "query.life_time * Array.uv_u[query.property('" + prop + "')]",
+        "query.life_time * Array.uv_v[query.property('" + prop + "')]"
+      ),
+      scale: new Array(1.0, 1.0)
+    };
   }
   def[ctrl] = body;
   return JSON.stringify({ format_version: "1.10.0", render_controllers: def }, null, 2);
@@ -675,6 +763,8 @@ function dlFullAddon() {
 
     var props = {};
     var menuCats = new Array();
+    var customAnims = {};
+    var customAnimScripts = new Array();
 
     for (var ci = 0; ci !== CATS.length; ci++) {
       var cat = CATS[ci];
@@ -719,22 +809,47 @@ function dlFullAddon() {
         }, null, 2));
 
         var cTex = new Array("Texture.cape");
+        var cUvU = new Array(0.0), cUvV = new Array(0.0), cHasUv = false;
         for (var i = 0; i !== list.length; i++) {
           var num = i + 1, k = "cape_" + num;
           textures[k] = "textures/skins/" + k;
           cTex.push("Texture." + k);
+          if (list[i].uvScroll) {
+            cHasUv = true;
+            cUvU.push(parseFloat(list[i].uvSpeedU) || 0.0);
+            cUvV.push(parseFloat(list[i].uvSpeedV) || 0.0);
+          } else {
+            cUvU.push(0.0);
+            cUvV.push(0.0);
+          }
+          if (list[i].animText) {
+            try {
+              var aObj = JSON.parse(list[i].animText);
+              if (aObj && aObj.animations) {
+                var aKeys = Object.keys(aObj.animations);
+                if (aKeys.length > 0) {
+                  var aShort = "anim_" + k;
+                  customAnims[aShort] = aKeys[0];
+                  var cond = {};
+                  cond[aShort] = "query.property('" + cat.prop + "') == " + num;
+                  customAnimScripts.push(cond);
+                  addTxt(rp + "animations/" + k + ".animation.json", list[i].animText);
+                }
+              }
+            } catch (e) {}
+          }
           var uiPath = null;
           if (list[i].uiB64) {
             uiPath = "textures/ui/btn_" + k;
             addPng(rp + uiPath + ".png", list[i].uiB64);
-        } else if (list[i].uiPath) {
-          uiPath = list[i].uiPath;
+          } else if (list[i].uiPath) {
+            uiPath = list[i].uiPath;
+          }
+          names.push({ id: num, text: num + ": " + list[i].name, icon: uiPath, tagMode: list[i].tagMode || "none", tagName: list[i].tagName || "" });
+          addPng(rp + "textures/skins/" + k + ".png", list[i].pngB64 || dummy);
         }
-        names.push({ id: num, text: num + ": " + list[i].name, icon: uiPath, tagMode: list[i].tagMode || "none", tagName: list[i].tagName || "" });
-        addPng(rp + "textures/skins/" + k + ".png", list[i].pngB64 || dummy);
-      }
         rcs.push({ "controller.render.4d_cape": "!variable.is_first_person && !query.is_spectator && query.armor_texture_slot(1) != 5 && query.property('custom:cape_id') > 0" });
-        addTxt(rp + "render_controllers/4d_cape.render_controllers.json", makeRc("controller.render.4d_cape", "custom:cape_id", null, cTex, "Material.default"));
+        addTxt(rp + "render_controllers/4d_cape.render_controllers.json", makeRc("controller.render.4d_cape", "custom:cape_id", null, cTex, "Material.default", { hasUv: cHasUv, uArr: cUvU, vArr: cUvV }));
 
         var syncEl = document.getElementById("syncElytra");
         if (syncEl && syncEl.checked) {
@@ -770,26 +885,51 @@ function dlFullAddon() {
             }
           }, null, 2));
         }
-        menuCats.push({ label: cat.label, prop: cat.prop, score: cat.score, items: names, max: list.length });
+        menuCats.push({ key: cat.key, label: cat.label, prop: cat.prop, score: cat.score, items: names, max: list.length });
         continue;
       }
 
       var gArr = new Array(cat.key === "skin" ? "Geometry.default" : "Geometry." + cat.key + "_1");
       var tArr = new Array(cat.key === "skin" ? "Texture.default" : "Texture." + cat.key + "_1");
+      var sUvU = new Array(0.0), sUvV = new Array(0.0), sHasUv = false;
       for (var si = 0; si !== list.length; si++) {
         var sNum = si + 1, sKey = cat.key + "_" + sNum;
         var sType = list[si].skinType || "4d";
         textures[sKey] = "textures/skins/" + sKey;
         tArr.push("Texture." + sKey);
+        if (list[si].uvScroll) {
+          sHasUv = true;
+          sUvU.push(parseFloat(list[si].uvSpeedU) || 0.0);
+          sUvV.push(parseFloat(list[si].uvSpeedV) || 0.0);
+        } else {
+          sUvU.push(0.0);
+          sUvV.push(0.0);
+        }
+        if (list[si].animText) {
+          try {
+            var saObj = JSON.parse(list[si].animText);
+            if (saObj && saObj.animations) {
+              var saKeys = Object.keys(saObj.animations);
+              if (saKeys.length > 0) {
+                var saShort = "anim_" + sKey;
+                customAnims[saShort] = saKeys[0];
+                var sCond = {};
+                sCond[saShort] = "query.property('" + cat.prop + "') == " + sNum;
+                customAnimScripts.push(sCond);
+                addTxt(rp + "animations/" + sKey + ".animation.json", list[si].animText);
+              }
+            }
+          } catch (e) {}
+        }
         var sUiPath = null;
         if (list[si].uiB64) {
           sUiPath = "textures/ui/btn_" + sKey;
           addPng(rp + sUiPath + ".png", list[si].uiB64);
-      } else if (list[si].uiPath) {
-        sUiPath = list[si].uiPath;
-      }
-      names.push({ id: sNum, text: sNum + ": " + list[si].name, icon: sUiPath, tagMode: list[si].tagMode || "none", tagName: list[si].tagName || "" });
-      addPng(rp + "textures/skins/" + sKey + ".png", list[si].pngB64 || dummy);
+        } else if (list[si].uiPath) {
+          sUiPath = list[si].uiPath;
+        }
+        names.push({ id: sNum, text: sNum + ": " + list[si].name, icon: sUiPath, tagMode: list[si].tagMode || "none", tagName: list[si].tagName || "" });
+        addPng(rp + "textures/skins/" + sKey + ".png", list[si].pngB64 || dummy);
 
         if (cat.key === "skin" && (sType === "normal" || sType === "slim")) {
           geometry["default_slim"] = "geometry.humanoid.customSlim";
@@ -835,8 +975,9 @@ function dlFullAddon() {
         rcRule[cName] = "!variable.is_first_person && !query.is_spectator && query.property('" + cat.prop + "') > 0";
         rcs.push(rcRule);
       }
-      addTxt(rp + "render_controllers/4d_" + cat.key + ".render_controllers.json", makeRc(cName, cat.prop, gArr, tArr, "Material.default"));
-      menuCats.push({ label: cat.label, prop: cat.prop, score: cat.score, items: names, max: list.length });
+      addTxt(rp + "render_controllers/4d_" + cat.key + ".render_controllers.json", makeRc(cName, cat.prop, gArr, tArr, "Material.default", { hasUv: sHasUv, uArr: sUvU, vArr: sUvV }));
+
+        menuCats.push({ key: cat.key, label: cat.label, prop: cat.prop, score: cat.score, items: names, max: list.length });
     }
     var playerRp = {
       "format_version": "1.10.0",
@@ -924,13 +1065,22 @@ function dlFullAddon() {
         }
       }
     };
+    var aKeysList = Object.keys(customAnims);
+    for (var ak = 0; ak !== aKeysList.length; ak++) {
+      playerRp["minecraft:client_entity"].description.animations[aKeysList[ak]] = customAnims[aKeysList[ak]];
+    }
+    for (var as = 0; as !== customAnimScripts.length; as++) {
+      playerRp["minecraft:client_entity"].description.scripts.animate.push(customAnimScripts[as]);
+    }
+    
     addTxt(rp + "entity/player.entity.json", JSON.stringify(playerRp, null, 2));
 
+    var iDispName = (document.getElementById("itemDisplayName") && document.getElementById("itemDisplayName").value.trim()) || "§b着せ替えメニュー";
     addTxt(bp + "items/wardrobe_menu.json", JSON.stringify({
       "format_version": "1.21.50",
       "minecraft:item": {
         "description": { "identifier": "custom:wardrobe_menu", "menu_category": { "category": "items" } },
-        "components": { "minecraft:icon": "wardrobe_icon", "minecraft:display_name": { "value": "§b着せ替えメニュー" }, "minecraft:max_stack_size": 1 }
+        "components": { "minecraft:icon": "wardrobe_icon", "minecraft:display_name": { "value": iDispName }, "minecraft:max_stack_size": 1 }
       }
     }, null, 2));
 
@@ -967,9 +1117,10 @@ function dlFullAddon() {
       }
     };
     addTxt(bp + "entities/player.json", JSON.stringify(bpPlayerObj, null, 2));
+    var mTitle = (document.getElementById("menuTitle") && document.getElementById("menuTitle").value.trim()) || "4D着せ替えメニュー";
     var rawJs = document.getElementById("raw-js").textContent.trim();
     var nl = String.fromCharCode(10);
-    addTxt(bp + "scripts/main.js", "const CATS = " + JSON.stringify(menuCats) + ";" + nl + rawJs);
+    addTxt(bp + "scripts/main.js", "const MENU_TITLE = " + JSON.stringify(mTitle) + ";" + nl + "const CATS = " + JSON.stringify(menuCats) + ";" + nl + rawJs);
 
     var blob = makeZip(files);
     var url = URL.createObjectURL(blob);
@@ -998,8 +1149,29 @@ world.afterEvents.itemUse.subscribe((ev) => {
   if (ev.itemStack.typeId === "custom:wardrobe_menu") openMain(ev.source);
 });
 
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  const player = ev.sourceEntity;
+  if (!player || player.typeId !== "minecraft:player") return;
+  if (ev.id === "wardrobe:open") {
+    openMain(player);
+    return;
+  }
+  if (ev.id === "wardrobe:set") {
+    const parts = (ev.message || "").trim().split(/\s+/);
+    if (parts.length < 2) return;
+    const target = parts[0];
+    const num = parseInt(parts[1], 10);
+    if (isNaN(num)) return;
+    const cat = CATS.find(c => c.score === target || c.key === target || c.prop === target);
+    if (!cat) return;
+    const clamped = Math.max(0, Math.min(cat.max, num));
+    player.setProperty(cat.prop, clamped);
+    player.runCommand("scoreboard players set @s " + cat.score + " " + clamped);
+  }
+});
+
 function openMain(player) {
-  const form = new ActionFormData().title("4D着せ替えメニュー").body("部位を選んでください");
+  const form = new ActionFormData().title(MENU_TITLE).body("部位を選んでください");
   for (const c of CATS) {
     const cur = player.getProperty(c.prop) || 0;
     const curObj = c.items[cur] || { text: "なし", icon: null };
