@@ -5,7 +5,7 @@ Minecraft Bedrock Edition（マイクラ統合版）向けの **4Dスキン・�
 選択したスキン画像や3Dモデルが外部に送信されることは一切なく、すべての作成・保存処理が自分のスマホ・PCのブラウザ内だけで完結します（自作データの流出の心配がなく、ページを開いた後は通信量もかかりません）。
 
 🌐 **Webツールを開く（GitHub Pages）**
-[https://github.io](https://github.io)
+[https://teen-386.github.io/wardrobe-studio/](https://teen-386.github.io/wardrobe-studio/)
 
 ---
 
